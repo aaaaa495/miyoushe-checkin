@@ -2,13 +2,23 @@ name: Miyoushe Daily Check-in
 
 on:
   schedule:
-    - cron: "0 22 * * *" # scheduled at 06:00 (UTC+8) everyday
+    # 北京时间 06:23 / 12:23 / 18:23
+    # 刻意避开整点: GitHub 在整点(分钟位 00/30)最容易延迟或直接丢弃定时任务
+    # 三个触发点 + 脚本幂等 => 全部被丢的概率极低
+    - cron: "23 22 * * *"
+    - cron: "23 4 * * *"
+    - cron: "23 10 * * *"
   workflow_dispatch:
 
 jobs:
   check-in:
     runs-on: ubuntu-latest
     steps:
+      - name: Log trigger info
+        run: |
+          echo "cron: ${{ github.event.schedule }}"
+          date -u +"utc: %Y-%m-%dT%H:%M:%SZ"
+
       - name: Clone Repo
         uses: actions/checkout@v4
 
@@ -24,6 +34,7 @@ jobs:
           GAMES: ${{ vars.GAMES }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_USER: ${{ secrets.DISCORD_USER }}
+
   workflow-keepalive:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
